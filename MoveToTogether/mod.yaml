@@ -1,0 +1,6 @@
+title: "Move To Together"
+description: "Lets multiple duplicants work in parallel on a single Move To order for debris."
+requiredDlcIds: []
+forbiddenDlcIds: []
+minimumSupportedBuild: 744825
+version: "1.0.0"
