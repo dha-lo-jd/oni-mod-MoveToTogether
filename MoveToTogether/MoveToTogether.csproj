@@ -51,6 +51,14 @@
         </None>
     </ItemGroup>
 
+    <!-- In-game tests (Debug only) use Check from Gravitas.TestHarness. -->
+    <ItemGroup Condition="'$(Configuration)' == 'Debug' and '$(HarnessDllPath)' != ''">
+        <Reference Include="Gravitas.TestHarness">
+            <HintPath>$(HarnessDllPath)</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+
     <Target Name="ValidateONIPaths" BeforeTargets="ResolveReferences">
         <Error Condition="'$(GameManagedPath)' == ''"
                Text="Set GameManagedPath in Local.Build.props or ONI_GAME_MANAGED_PATH to the ONI OxygenNotIncluded_Data\Managed directory." />

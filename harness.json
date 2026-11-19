@@ -1,0 +1,5 @@
+{
+  "build": ["dotnet build MoveToTogether.sln -v q -p:ModInstallPath=F:/_System/Documents/Klei/OxygenNotIncluded/mods/local/MoveToTogether"],
+  "required_mods": ["MoveToTogether.Local"],
+  "save": "Live Human Testing.sav"
+}

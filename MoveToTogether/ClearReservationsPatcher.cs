@@ -15,6 +15,9 @@ namespace MoveToTogether
         private const BindingFlags AllDeclared = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public |
                                                  BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
+        /// <summary>Number of lambdas patched by <see cref="Apply" />; 0 means the vanilla call was not found.</summary>
+        internal static int PatchedCount { get; private set; }
+
         public static void Apply(Harmony harmony)
         {
             var clear = AccessTools.Method(typeof(Pickupable), nameof(Pickupable.ClearReservations));
@@ -39,6 +42,7 @@ namespace MoveToTogether
                 }
             }
 
+            PatchedCount = patched;
             if (patched == 0)
             {
                 Debug.LogWarning("[MoveToTogether] Could not find the ClearReservations call in MovePickupableChore.");

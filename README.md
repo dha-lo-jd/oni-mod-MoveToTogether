@@ -10,3 +10,8 @@ This mod lets multiple duplicants work on the same order in parallel, like stora
 
 Copy `Local.Build.props.example` to `Local.Build.props`, set your game/mod paths, then build.
 The mod is deployed to the local mods folder after each build.
+
+## Changelog
+
+- 1.0.1 — Verified against ONI U60 (build 26770249). Internal refactor, `mod.yaml` no longer duplicates `mod_info.yaml` fields, uses `ScheduleNextGameTick`. In-game harness tests added (Debug only).
+- 1.0.0 — Initial release.
