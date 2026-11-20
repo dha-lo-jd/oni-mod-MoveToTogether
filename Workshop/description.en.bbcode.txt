@@ -1,3 +1,5 @@
+[h1]THIS MOD DOES NOT ADD MULTIPLAYER FUNCTIONALITY.[/h1]
+
 [h1]Move To Together[/h1]
 
 Lets [b]several duplicants work on the same Move To order at once[/b]. In vanilla, a Move To order for debris is taken by a single duplicant, who carries everything alone. With this mod, every free duplicant helps, the same way they share a storage fetch.
