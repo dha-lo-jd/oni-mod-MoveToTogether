@@ -1,0 +1,24 @@
+[h1]Move To Together[/h1]
+
+Lets [b]several duplicants work on the same Move To order at once[/b]. In vanilla, a Move To order for debris is taken by a single duplicant, who carries everything alone. With this mod, every free duplicant helps, the same way they share a storage fetch.
+
+It adds no new items or buildings: it only changes how the existing order is shared among duplicants.
+
+[h2]Features[/h2]
+[list]
+[*] Use the Move To tool as usual; [b]multiple duplicants take the order in parallel[/b]
+[*] [b]No upper limit[/b] on the number of duplicants
+[*] A pile is split between the carriers, and an order that is already fully reserved is not picked up again
+[*] Cancelling the order cancels every carrier's trip
+[*] No settings
+[/list]
+
+[h2]Notes[/h2]
+[list]
+[*] [b]Requires U60 or later of the game.[/b]
+[*] Safe to add to or remove from existing saves; nothing is written to the save file.
+[*] English only text (the mod has no UI text of its own).
+[/list]
+
+[h2]Source[/h2]
+[url=https://github.com/dha-lo-jd/oni-mod-MoveToTogether]GitHub[/url] (MIT License)

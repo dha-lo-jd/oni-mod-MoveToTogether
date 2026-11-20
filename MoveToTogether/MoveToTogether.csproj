@@ -66,7 +66,7 @@
                Text="ONI game assemblies were not found at '$(GameManagedPath)'. Check GameManagedPath in Local.Build.props." />
     </Target>
 
-    <Target Name="DeployMod" AfterTargets="Build" Condition="'$(ModInstallPath)' != ''">
+    <Target Name="DeployMod" AfterTargets="Build" Condition="'$(ModInstallPath)' != '' and '$(Configuration)' != 'Release'">
         <MakeDir Directories="$(ModInstallPath)" />
         <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModInstallPath)" />
         <Copy SourceFiles="$(TargetDir)$(TargetName).pdb"
@@ -90,6 +90,18 @@
         <Copy SourceFiles="@(ModAnimationFiles)"
               DestinationFiles="@(ModAnimationFiles->'$(ModInstallPath)\anim\%(RecursiveDir)%(Filename)%(Extension)')"
               Condition="'@(ModAnimationFiles)' != ''" />
+    </Target>
+
+    <!-- Release builds produce a clean distribution folder: <repo>\release\MoveToTogether (git-ignored). -->
+    <Target Name="PackageRelease" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+        <PropertyGroup>
+            <ReleaseDir>$(ProjectDir)..\release\$(TargetName)</ReleaseDir>
+        </PropertyGroup>
+        <RemoveDir Directories="$(ReleaseDir)" />
+        <MakeDir Directories="$(ReleaseDir)" />
+        <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ReleaseDir)" />
+        <Copy SourceFiles="$(ProjectDir)mod.yaml;$(ProjectDir)mod_info.yaml" DestinationFolder="$(ReleaseDir)" />
+        <Copy SourceFiles="$(ProjectDir)..\Workshop\preview.png" DestinationFolder="$(ReleaseDir)" Condition="Exists('$(ProjectDir)..\Workshop\preview.png')" />
     </Target>
 
 </Project>
