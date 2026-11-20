@@ -90,6 +90,13 @@
         <Copy SourceFiles="@(ModAnimationFiles)"
               DestinationFiles="@(ModAnimationFiles->'$(ModInstallPath)\anim\%(RecursiveDir)%(Filename)%(Extension)')"
               Condition="'@(ModAnimationFiles)' != ''" />
+        <!-- Frozen older-game build(s): archived_versions\U59 etc., copied as a folder. -->
+        <ItemGroup>
+            <ArchivedFiles Include="$(ProjectDir)..\archived_versions\**\*.*" />
+        </ItemGroup>
+        <Copy SourceFiles="@(ArchivedFiles)"
+              DestinationFiles="@(ArchivedFiles->'$(ModInstallPath)\archived_versions\%(RecursiveDir)%(Filename)%(Extension)')"
+              Condition="'@(ArchivedFiles)' != ''" />
     </Target>
 
     <!-- Release builds produce a clean distribution folder: <repo>\release\MoveToTogether (git-ignored). -->
@@ -102,6 +109,12 @@
         <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ReleaseDir)" />
         <Copy SourceFiles="$(ProjectDir)mod.yaml;$(ProjectDir)mod_info.yaml" DestinationFolder="$(ReleaseDir)" />
         <Copy SourceFiles="$(ProjectDir)..\Workshop\preview.png" DestinationFolder="$(ReleaseDir)" Condition="Exists('$(ProjectDir)..\Workshop\preview.png')" />
+        <ItemGroup>
+            <ArchivedFiles Include="$(ProjectDir)..\archived_versions\**\*.*" />
+        </ItemGroup>
+        <Copy SourceFiles="@(ArchivedFiles)"
+              DestinationFiles="@(ArchivedFiles->'$(ReleaseDir)\archived_versions\%(RecursiveDir)%(Filename)%(Extension)')"
+              Condition="'@(ArchivedFiles)' != ''" />
     </Target>
 
 </Project>

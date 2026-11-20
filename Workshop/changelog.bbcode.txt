@@ -3,11 +3,11 @@
 [h2]1.1.0[/h2]
 [b]English[/b]
 [list]
-[*] Updated for the U60 release (requires U60 or later of the game). Internal clean-up; no change in behavior.
+[*] Updated for the U60 release (works on both U59 and U60; U60 build + bundled U59 build). Internal clean-up; no change in behavior.
 [/list]
 [b]日本語[/b]
 [list]
-[*] U60 に対応しました（ゲームの U60 以降が必要です）。内部の整理のみで、挙動は変わりません。
+[*] U60 に対応しました（U59 と U60 の両方で動きます。U59 用のビルドを同梱しています）。内部の整理のみで、挙動は変わりません。
 [/list]
 
 [h2]1.0.0[/h2]

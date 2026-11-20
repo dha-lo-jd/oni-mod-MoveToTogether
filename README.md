@@ -5,7 +5,7 @@ This mod lets multiple duplicants work on the same order in parallel, like stora
 
 - No upper limit on the number of duplicants.
 - No settings.
-- Requires ONI U60 or later.
+- Works on ONI U59 and U60 (a U59 build is bundled in `archived_versions/U59/` and picked automatically by the game).
 
 ## Build
 
@@ -14,5 +14,5 @@ The mod is deployed to the local mods folder after each build.
 
 ## Changelog
 
-- 1.1.0 — U60 support. Requires game build 763796 (U60) or later. Verified against U60 (build 26770249). Internal refactor, `mod.yaml` no longer duplicates `mod_info.yaml` fields, uses `ScheduleNextGameTick`. In-game harness tests added (Debug only).
+- 1.1.0 — U60 support. U60 build (763796+) at the root plus a bundled U59 build (744825) in `archived_versions/U59/`. Verified against U60 (build 26770249). Internal refactor, `mod.yaml` no longer duplicates `mod_info.yaml` fields, uses `ScheduleNextGameTick`. In-game harness tests added (Debug only).
 - 1.0.0 — Initial release.

@@ -17,7 +17,7 @@ It adds no new items or buildings: it only changes how the existing order is sha
 
 [h2]Notes[/h2]
 [list]
-[*] [b]Requires U60 or later of the game.[/b]
+[*] [b]Works on both U59 and U60 of the game (the game picks the matching build automatically).[/b]
 [*] Safe to add to or remove from existing saves; nothing is written to the save file.
 [*] English only text (the mod has no UI text of its own).
 [/list]
