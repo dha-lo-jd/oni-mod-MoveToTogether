@@ -7,19 +7,26 @@ using UnityEngine;
 namespace MoveToTogether
 {
     /// <summary>
-    ///     Keeps one <see cref="MovePickupableChore" /> per carry-load alive for each "Move To" placer.
-    ///     Vanilla keeps a single chore per placer (one duplicant); here the chores are tracked per placer
-    ///     and rebuilt whenever the set of things to move changes, so several duplicants can work in parallel.
+    ///     Tracks the <see cref="MovePickupableChore" />s of each "Move To" placer.
+    ///     Vanilla keeps a single chore per placer (one duplicant). Here there are the chores being worked on plus one
+    ///     unassigned "spare": as soon as a duplicant takes it the next one is created, so any number of duplicants can
+    ///     work in parallel without piling up chores (every chore is redrawn each frame by the errands tab).
+    ///     Critters need a skill, so they get their own spare and cannot hold up the items.
     /// </summary>
     internal static class MoveChoreRegistry
     {
-        /// <summary>Default duplicant carry capacity (kg); decides how many chores a pile is split into.</summary>
-        private const float AssumedCarryAmount = 200f;
+        private sealed class PlacerState
+        {
+            public readonly List<MovePickupableChore> Chores = new List<MovePickupableChore>();
+            public bool Rebuilding;
+            public bool Scheduled;
+            public bool RetryScheduled;
+        }
 
-        private static readonly ConditionalWeakTable<CancellableMove, List<MovePickupableChore>> Chores =
-            new ConditionalWeakTable<CancellableMove, List<MovePickupableChore>>();
+        private static readonly ConditionalWeakTable<CancellableMove, PlacerState> States =
+            new ConditionalWeakTable<CancellableMove, PlacerState>();
 
-        // Vanilla only creates chores while this private field is null, so it must hold a live chore.
+        // Vanilla's OnCancel dereferences this private field right after cancelling it, so it must never be reset to null.
         private static readonly AccessTools.FieldRef<CancellableMove, MovePickupableChore> FetchChoreRef =
             AccessTools.FieldRefAccess<CancellableMove, MovePickupableChore>("fetchChore");
 
@@ -43,7 +50,7 @@ namespace MoveToTogether
                 return;
             }
 
-            var list = Chores.GetOrCreateValue(placer);
+            var list = States.GetOrCreateValue(placer).Chores;
             if (!list.Contains(chore))
             {
                 list.Add(chore);
@@ -58,14 +65,13 @@ namespace MoveToTogether
                 return;
             }
 
-            if (Chores.TryGetValue(placer, out var list))
+            if (States.TryGetValue(placer, out var state))
             {
-                list.Remove(chore);
-            }
-
-            if (FetchChoreRef(placer) == chore)
-            {
-                FetchChoreRef(placer) = null;
+                state.Chores.Remove(chore);
+                if (FetchChoreRef(placer) == chore && state.Chores.Count > 0)
+                {
+                    FetchChoreRef(placer) = state.Chores[0];
+                }
             }
         }
 
@@ -94,12 +100,12 @@ namespace MoveToTogether
         /// <summary>Cancels the placer's chores, or only those that move <paramref name="only" />.</summary>
         public static void CancelAll(CancellableMove placer, Movable only = null)
         {
-            if (!Chores.TryGetValue(placer, out var list))
+            if (!States.TryGetValue(placer, out var state))
             {
                 return;
             }
 
-            foreach (var chore in list.ToList())
+            foreach (var chore in state.Chores.ToList())
             {
                 if (only == null || SourceOf(chore) == only.gameObject)
                 {
@@ -111,10 +117,26 @@ namespace MoveToTogether
         /// <summary>Runs <see cref="Rebuild" /> on the next game tick (after pickups settled into storage).</summary>
         public static void RebuildNextTick(CancellableMove placer)
         {
-            GameScheduler.Instance.ScheduleNextGameTick("MoveToTogether.Rebuild", _ => Rebuild(placer));
+            if (placer == null)
+            {
+                return;
+            }
+
+            var state = States.GetOrCreateValue(placer);
+            if (state.Scheduled)
+            {
+                return;
+            }
+
+            state.Scheduled = true;
+            GameScheduler.Instance.ScheduleNextGameTick("MoveToTogether.Rebuild", _ =>
+            {
+                state.Scheduled = false;
+                Rebuild(placer);
+            });
         }
 
-        /// <summary>Drops idle chores whose source is gone, then tops up chores to one per carry-load.</summary>
+        /// <summary>Makes sure there is exactly one unassigned chore per kind (items, critters) that can be taken.</summary>
         public static void Rebuild(CancellableMove placer)
         {
             if (placer == null || placer.gameObject == null)
@@ -122,42 +144,117 @@ namespace MoveToTogether
                 return;
             }
 
-            var list = Chores.GetOrCreateValue(placer);
-            var placerCell = Grid.PosToCell(placer);
-            var liveSources = new HashSet<GameObject>(
-                placer.movingObjects.Select(r => r?.Get()).Where(m => m != null).Select(m => m.gameObject));
+            var state = States.GetOrCreateValue(placer);
+            // Cancelling a chore below calls back into OnChoreEnd, which would rebuild in the middle of this one.
+            if (state.Rebuilding)
+            {
+                return;
+            }
 
-            foreach (var chore in list.ToList())
+            state.Rebuilding = true;
+            try
+            {
+                var placerCell = Grid.PosToCell(placer);
+                var sources = placer.movingObjects.Select(r => r?.Get()).Where(m => m != null)
+                    .Select(m => m.gameObject).ToList();
+                var waiting = RebuildSpare(placer, state, sources, placerCell, false);
+                waiting |= RebuildSpare(placer, state, sources, placerCell, true);
+                if (waiting)
+                {
+                    RetryLater(placer, state);
+                }
+            }
+            finally
+            {
+                state.Rebuilding = false;
+            }
+        }
+
+        /// <returns>True if things are left to move but none of them can be reached right now.</returns>
+        private static bool RebuildSpare(CancellableMove placer, PlacerState state, List<GameObject> sources,
+            int placerCell, bool critters)
+        {
+            var available = sources.Where(s => IsCritter(s) == critters && IsAvailable(state, s, placerCell)).ToList();
+            var best = available.FirstOrDefault(IsReachable);
+            var anyReachable = best != null;
+            if (best == null)
+            {
+                // Still create it, so the order shows up as an errand (and the placer turns red).
+                best = available.FirstOrDefault();
+            }
+
+            MovePickupableChore spare = null;
+            foreach (var chore in state.Chores.ToList())
             {
                 var source = SourceOf(chore);
-                var stale = source == null || !liveSources.Contains(source) ||
-                            source.GetComponent<Pickupable>()?.storage != null;
-                if (stale && chore.driver == null)
+                if (chore.driver != null || (source != null && IsCritter(source) != critters))
+                {
+                    continue;
+                }
+
+                if (spare == null && source != null && available.Contains(source) &&
+                    (!anyReachable || IsReachable(source)))
+                {
+                    spare = chore;
+                }
+                else
                 {
                     chore.Cancel("StaleMoveSource");
                 }
             }
 
-            foreach (var source in liveSources)
+            if (spare == null && best != null)
             {
-                var pickupable = source.GetComponent<Pickupable>();
-                if (pickupable == null || pickupable.storage != null || Grid.PosToCell(source) == placerCell)
-                {
-                    continue;
-                }
-
-                var desired = Mathf.Max(1, Mathf.CeilToInt(pickupable.TotalAmount / AssumedCarryAmount));
-                var existing = list.Count(c => SourceOf(c) == source);
-                for (var i = existing; i < desired; i++)
-                {
-                    // The constructor patch registers the new chore.
-                    var chore = new MovePickupableChore(placer, source, placer.OnChoreEnd);
-                    if (FetchChoreRef(placer) == null)
-                    {
-                        FetchChoreRef(placer) = chore;
-                    }
-                }
+                // The constructor patch registers the new chore.
+                spare = new MovePickupableChore(placer, best, placer.OnChoreEnd);
             }
+
+            if (spare != null && !state.Chores.Contains(FetchChoreRef(placer)))
+            {
+                FetchChoreRef(placer) = spare;
+            }
+
+            return best != null && !anyReachable;
+        }
+
+        // Only the spare's own source reports reachability changes, so look again while nothing is reachable.
+        private static void RetryLater(CancellableMove placer, PlacerState state)
+        {
+            if (state.RetryScheduled)
+            {
+                return;
+            }
+
+            state.RetryScheduled = true;
+            GameScheduler.Instance.Schedule("MoveToTogether.Retry", 1f, _ =>
+            {
+                state.RetryScheduled = false;
+                Rebuild(placer);
+            });
+        }
+
+        private static bool IsAvailable(PlacerState state, GameObject source, int placerCell)
+        {
+            var pickupable = source.GetComponent<Pickupable>();
+            if (pickupable == null || pickupable.storage != null || Grid.PosToCell(source) == placerCell)
+            {
+                return false;
+            }
+
+            // A critter has nothing to reserve: it is taken as soon as somebody works on it.
+            return IsCritter(source)
+                ? !state.Chores.Any(c => c.driver != null && SourceOf(c) == source)
+                : pickupable.UnreservedFetchAmount > 0f;
+        }
+
+        private static bool IsCritter(GameObject source)
+        {
+            return Movable.IsCritterPickupable(source);
+        }
+
+        private static bool IsReachable(GameObject source)
+        {
+            return MinionGroupProber.Get().IsReachable(Grid.PosToCell(source), OffsetGroups.Standard);
         }
 
         private static bool HasAnyTarget(CancellableMove placer)

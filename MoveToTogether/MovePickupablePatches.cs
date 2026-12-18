@@ -30,6 +30,31 @@ namespace MoveToTogether
         }
     }
 
+    // The spare was taken (or its source changed reachability): provide the next one.
+    [HarmonyPatch(typeof(MovePickupableChore), nameof(MovePickupableChore.Begin))]
+    internal static class MovePickupableChore_Begin_Patch
+    {
+        private static void Postfix(MovePickupableChore __instance)
+        {
+            if (__instance.movePlacer != null)
+            {
+                MoveChoreRegistry.RebuildNextTick(__instance.movePlacer.GetComponent<CancellableMove>());
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(MovePickupableChore), "OnReachableChanged")]
+    internal static class MovePickupableChore_OnReachableChanged_Patch
+    {
+        private static void Postfix(MovePickupableChore __instance)
+        {
+            if (__instance.movePlacer != null)
+            {
+                MoveChoreRegistry.RebuildNextTick(__instance.movePlacer.GetComponent<CancellableMove>());
+            }
+        }
+    }
+
     // One chore handles exactly one trip; a finished chore is replaced by OnChoreEnd.
     [HarmonyPatch(typeof(MovePickupableChore.States), "IsDeliveryComplete")]
     internal static class MovePickupableChore_IsDeliveryComplete_Patch

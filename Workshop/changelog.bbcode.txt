@@ -1,5 +1,17 @@
 [h1]Changelog / 更新履歴[/h1]
 
+[h2]1.1.2[/h2]
+[b]English[/b]
+[list]
+[*] Fixed an error that occurred when a Move To order was cancelled or completed.
+[*] Fixed heavy lag when looking at the Errands tab, and the inflated priority ranks shown there: each destination now keeps only one unassigned errand instead of one per item. There is still no limit on the number of duplicants.
+[/list]
+[b]日本語[/b]
+[list]
+[*] 移動指示を取り消したときや、完了したときにエラーが出る不具合を修正しました。
+[*] 「用事」タブを開くと非常に重くなり、順位が実際より大きく表示される不具合を修正しました。移動先ごとの未割り当ての用事は、荷物の数だけではなく 1 件だけになります。参加できる複製人間の数に上限がないことは変わりません。
+[/list]
+
 [h2]1.1.1[/h2]
 [b]English[/b]
 [list]
